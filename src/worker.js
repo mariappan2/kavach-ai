@@ -1,5 +1,5 @@
-// Cloudflare Worker entrypoint for Kavach AI (AI Privacy & Action Firewall).
-import { maskSensitiveData, restoreSensitiveData, scanPromptInjection, evaluateActionRisk } from "./guard.js";
+// Cloudflare Worker entrypoint for Aran AI (AI Privacy & Action Firewall).
+import { maskSensitiveData, restoreSensitiveData, scanPromptInjection, evaluateActionRisk, scanScamMessage } from "./guard.js";
 import { DEFAULT_PACKS } from "./packs.js";
 
 const AUDIT_RING = [];
@@ -55,13 +55,14 @@ export default {
   async fetch(request, env = {}) {
     const url = new URL(request.url);
     const path = url.pathname;
+    const brand = env?.BRAND_NAME || "Aran AI";
 
     if (request.method === "OPTIONS") {
       return json({ ok: true }, 204);
     }
 
     if (path === "/health" && request.method === "GET") {
-      return json({ ok: true, service: "kavach-ai", mode: env?.GEMINI_API_KEY ? "live-gemini" : "dry-run" });
+      return json({ ok: true, service: brand, mode: env?.GEMINI_API_KEY ? "live-gemini" : "dry-run" });
     }
 
     if (path === "/v1/audit" && request.method === "GET") {
@@ -148,13 +149,32 @@ export default {
       }
     }
 
+    if (path === "/v1/scam-check" && request.method === "POST") {
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return json({ error: "Invalid JSON body" }, 400);
+      }
+      const message = String(body?.message || body?.prompt || "");
+      const result = scanScamMessage(message);
+      recordAudit({
+        check: "SCAM_CHECK",
+        decision: result.likelyScam ? "SCAM_WARNING" : "NO_SCAM_PATTERN",
+        riskScore: result.riskScore,
+        flags: result.flags.map((f) => f.id),
+      });
+      return json(result);
+    }
+
     if (path === "/" && request.method === "GET") {
       return json({
-        service: "kavach-ai",
-        description: "AI Privacy & Action Firewall (Cloudflare Worker)",
+        service: brand,
+        description: "AI Privacy, Scam Defense & Action Firewall (Cloudflare Worker)",
         endpoints: {
           health: "GET /health",
           proxy: "POST /v1/proxy",
+          scamCheck: "POST /v1/scam-check",
           audit: "GET /v1/audit",
         },
       });

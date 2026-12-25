@@ -3,6 +3,7 @@ main = "src/worker.js"
 compatibility_date = "2026-12-01"
 
 [vars]
+BRAND_NAME = "Aran AI"
 GEMINI_MODEL = "gemini-2.5-flash"
 
 # Set GEMINI_API_KEY in Cloudflare Dashboard -> Worker -> Settings -> Variables and Secrets

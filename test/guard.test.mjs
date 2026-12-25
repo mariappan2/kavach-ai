@@ -70,4 +70,19 @@ test("worker: /health, /v1/proxy masking, injection block, and approval pause", 
   assert.equal(actRes.status, 202);
   const actJson = await actRes.json();
   assert.equal(actJson.decision, "PENDING_APPROVAL");
+
+  const brandRes = await worker.fetch(new Request("https://kavach.example/health"), { BRAND_NAME: "Aran AI" });
+  const brandJson = await brandRes.json();
+  assert.equal(brandJson.service, "Aran AI");
+
+  const scamReq = new Request("https://kavach.example/v1/scam-check", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ message: "CBI digital arrest warrant! Share your OTP and install AnyDesk now." }),
+  });
+  const scamRes = await worker.fetch(scamReq);
+  assert.equal(scamRes.status, 200);
+  const scamJson = await scamRes.json();
+  assert.equal(scamJson.likelyScam, true);
+  assert.ok(scamJson.flags.length >= 2);
 });

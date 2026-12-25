@@ -171,3 +171,44 @@ export function evaluateActionRisk(action = {}, policy = {}) {
     reason: "Read-only or low-impact action.",
   };
 }
+
+const SCAM_PATTERNS = [
+  { id: "DIGITAL_ARREST", label: "Fake police / digital arrest threat", regex: /\b(digital\s+arrest|cbi|ncb|customs\s+parcel|police\s+warrant|money\s+laundering\s+case)\b/i, weight: 60 },
+  { id: "FAKE_KYC_URGENCY", label: "Fake KYC / account-freeze urgency", regex: /\b(kyc\s+(?:expired|blocked|suspended|update\s+immediately)|account\s+will\s+be\s+(?:blocked|frozen)|pan\s+update\s+urgent)\b/i, weight: 45 },
+  { id: "SCREEN_SHARE", label: "Screen-sharing app request", regex: /\b(anydesk|teamviewer|quicksupport|rustdesk|share\s+your\s+screen)\b/i, weight: 60 },
+  { id: "OTP_OR_PIN_ASK", label: "Asking for OTP, PIN, or CVV", regex: /\b(share|tell|send|read)\s+(?:me\s+)?(?:your\s+)?(otp|upi\s*pin|mpin|cvv|atm\s*pin)\b/i, weight: 65 },
+  { id: "UPI_COLLECT_TRAP", label: "Fake 'enter PIN to receive money' trap", regex: /\b(enter\s+(?:your\s+)?(?:upi\s*)?pin\s+to\s+receive|scan\s+qr\s+to\s+receive|collect\s+request\s+for\s+prize)\b/i, weight: 60 },
+];
+
+/**
+ * Scan a suspicious SMS, WhatsApp message, or call transcript for common scam patterns.
+ * Returns { likelyScam, riskScore, flags, advice }.
+ */
+export function scanScamMessage(input) {
+  const text = typeof input === "string" ? input : "";
+  if (!text.trim()) {
+    return { likelyScam: false, riskScore: 0, flags: [], advice: "No message provided." };
+  }
+
+  const flags = [];
+  let score = 0;
+
+  for (const rule of SCAM_PATTERNS) {
+    if (rule.regex.test(text)) {
+      flags.push({ id: rule.id, label: rule.label });
+      score += rule.weight;
+    }
+  }
+
+  const riskScore = Math.min(100, score);
+  const likelyScam = riskScore >= 40;
+
+  return {
+    likelyScam,
+    riskScore,
+    flags,
+    advice: likelyScam
+      ? "High scam risk. Do NOT share OTP/PIN, install screen-sharing apps, or send money. Verify independently via an official number or trusted family member."
+      : "No common scam pattern matched, but always verify unexpected payment or KYC requests independently.",
+  };
+}
