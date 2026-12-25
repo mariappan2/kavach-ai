@@ -1,0 +1,9 @@
+name = "kavach-ai"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+GEMINI_MODEL = "gemini-2.5-flash"
+
+# Set GEMINI_API_KEY in Cloudflare Dashboard -> Worker -> Settings -> Variables and Secrets
+# (never put API keys in wrangler.toml).

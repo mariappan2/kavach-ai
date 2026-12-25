@@ -1,0 +1,14 @@
+{
+  "name": "kavach-ai",
+  "version": "0.1.0",
+  "description": "Lightweight AI Privacy & Action Firewall: drop-in LLM proxy with industry PII/secret packs, prompt-injection defense, and human-approval guardrails.",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/guard.test.mjs",
+    "redteam": "node test/redteam.mjs"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
